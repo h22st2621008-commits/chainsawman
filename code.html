@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>제주제일고 2-10</title>
+<style>
+  :root {
+    --bg:#fff8f0; --surface:#ffffff; --surface2:#fef0e4;
+    --accent:#ff6b35; --accent2:#ff3d6b;
+    --text:#2d1a0e; --text2:#8a6650; --border:#f0d5c0; --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI','Apple SD Gothic Neo',sans-serif;min-height:100vh;position:relative;overflow-x:hidden;}
+
+  /* 배경 패턴 */
+  body::before{
+    content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(255,107,53,.07) 0%, transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(255,61,107,.07) 0%, transparent 40%),
+      radial-gradient(circle at 50% 50%, rgba(255,200,150,.05) 0%, transparent 60%);
+  }
+  /* 도트 패턴 */
+  body::after{
+    content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:radial-gradient(circle, rgba(255,107,53,.12) 1px, transparent 1px);
+    background-size:28px 28px;
+  }
+  main,nav{position:relative;z-index:1;}
+
+  .pochita-bg{position:fixed;z-index:0;pointer-events:none;}
+  .pochita-bg.p1{bottom:-10px;right:-10px;width:320px;opacity:0.18;transform:rotate(-8deg);}
+  .pochita-bg.p2{top:70px;left:-20px;width:220px;opacity:0.13;transform:rotate(12deg);}
+  .pochita-bg.p3{top:50%;right:-10px;width:190px;opacity:0.13;transform:translateY(-50%) rotate(-5deg);}
+
+  /* NAV */
+  nav{background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:2px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 24px;height:56px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(255,107,53,.08);}
+  nav .logo{font-weight:800;font-size:1.1rem;color:var(--accent);margin-right:16px;white-space:nowrap;}
+  nav button{background:none;border:none;color:var(--text2);font-size:0.9rem;padding:8px 14px;border-radius:8px;cursor:pointer;transition:all .2s;white-space:nowrap;}
+  nav button.active,nav button:hover{background:var(--accent);color:#fff;}
+
+  main{max-width:960px;margin:0 auto;padding:28px 16px;}
+  .page{display:none;} .page.active{display:block;}
+  h2{font-size:1.3rem;font-weight:700;margin-bottom:20px;}
+
+  /* TIMETABLE */
+  .tt-wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:0.85rem;}
+  th{background:var(--surface2);color:var(--accent);font-weight:700;padding:10px 8px;border:1px solid var(--border);text-align:center;}
+  td{border:1px solid var(--border);padding:0;text-align:center;min-width:90px;height:52px;}
+  td.period-label{background:var(--surface2);color:var(--text2);font-size:0.78rem;font-weight:600;width:60px;min-width:60px;}
+  td.today-col{background:rgba(108,99,255,0.08);}
+  th.today-col{background:var(--accent);color:#fff;}
+  .cell-inner{width:100%;height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s;padding:4px;}
+  .cell-inner:hover{background:rgba(108,99,255,0.18);}
+  .cell-subject{font-weight:600;font-size:0.82rem;}
+  .cell-empty{color:var(--text2);font-size:0.75rem;}
+
+  /* MODAL */
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(45,26,14,.35);backdrop-filter:blur(4px);z-index:200;align-items:center;justify-content:center;}
+  .modal-bg.open{display:flex;}
+  .modal{background:#fff;border-radius:var(--radius);padding:28px;width:320px;border:1.5px solid var(--border);box-shadow:0 8px 32px rgba(255,107,53,.12);}
+  .modal h3{margin-bottom:16px;font-size:1rem;color:var(--accent);}
+  .modal input{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;color:var(--text);padding:10px 12px;font-size:0.95rem;outline:none;}
+  .modal input:focus{border-color:var(--accent);}
+  .modal-btns{display:flex;gap:8px;margin-top:14px;}
+  .modal-btns button{flex:1;padding:10px;border-radius:8px;border:none;cursor:pointer;font-weight:600;font-size:0.9rem;}
+  .btn-save{background:var(--accent);color:#fff;}
+  .btn-cancel{background:var(--surface2);color:var(--text2);}
+
+  /* TIMER */
+  .timer-card{background:var(--surface);border-radius:var(--radius);padding:36px 24px;text-align:center;border:1px solid var(--border);max-width:380px;margin:0 auto;}
+  .timer-mode-btns{display:flex;gap:8px;justify-content:center;margin-bottom:28px;flex-wrap:wrap;}
+  .timer-mode-btns button{padding:8px 20px;border-radius:20px;border:1.5px solid var(--border);background:none;color:var(--text2);cursor:pointer;font-size:0.85rem;transition:all .2s;}
+  .timer-mode-btns button.active{border-color:var(--accent);color:var(--accent);background:rgba(108,99,255,.12);}
+  .timer-display{font-size:4.5rem;font-weight:800;letter-spacing:4px;margin:8px 0 4px;}
+  .timer-label{color:var(--text2);font-size:0.85rem;margin-bottom:28px;}
+  .timer-controls{display:flex;gap:12px;justify-content:center;margin-bottom:24px;}
+  .timer-controls button{padding:12px 28px;border-radius:10px;border:none;cursor:pointer;font-weight:700;font-size:0.95rem;}
+  .btn-start{background:var(--accent);color:#fff;}
+  .btn-reset{background:var(--surface2);color:var(--text2);}
+  .timer-custom{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:8px;}
+  .timer-custom label{color:var(--text2);font-size:0.82rem;}
+  .timer-custom input{width:56px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 8px;font-size:0.9rem;text-align:center;outline:none;}
+  .timer-custom input:focus{border-color:var(--accent);}
+  .pomodoro-count{color:var(--text2);font-size:0.82rem;margin-top:14px;}
+  .pomodoro-dots{display:flex;gap:6px;justify-content:center;margin-top:6px;}
+  .pomodoro-dots span{width:10px;height:10px;border-radius:50%;background:var(--border);transition:background .3s;}
+  .pomodoro-dots span.done{background:var(--accent);}
+
+  /* PLAN */
+  .plan-tabs,.exam-tabs{display:flex;gap:8px;margin-bottom:20px;}
+  .plan-tabs button,.exam-tabs button{padding:8px 24px;border-radius:20px;border:1.5px solid var(--border);background:none;color:var(--text2);cursor:pointer;font-size:0.88rem;transition:all .2s;}
+  .plan-tabs button.active,.exam-tabs button.active{border-color:var(--accent);color:var(--accent);background:rgba(108,99,255,.12);font-weight:700;}
+  .plan-view{display:none;} .plan-view.active{display:block;}
+  .plan-date-nav{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+  .plan-date-nav button{background:var(--surface2);border:none;color:var(--text2);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:1rem;}
+  .plan-date-nav span{font-weight:700;font-size:1rem;}
+
+  /* TIMELINE */
+  .timeline{display:flex;flex-direction:column;}
+  .tl-row{display:flex;align-items:stretch;min-height:52px;border-bottom:1px solid var(--border);}
+  .tl-row:last-child{border-bottom:none;}
+  .tl-hour{width:52px;flex-shrink:0;display:flex;align-items:flex-start;justify-content:flex-end;padding:8px 10px 0 0;font-size:0.75rem;color:var(--text2);font-weight:600;}
+  .tl-hour.now{color:var(--accent);}
+  .tl-line{width:1px;background:var(--border);flex-shrink:0;position:relative;}
+  .tl-line.now::before{content:'';position:absolute;top:12px;left:-4px;width:9px;height:9px;background:var(--accent);border-radius:50%;}
+  .tl-content{flex:1;padding:6px 10px;display:flex;flex-direction:column;gap:4px;}
+  .tl-task{display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:8px;padding:6px 10px;font-size:0.85rem;}
+  .tl-task.done .tl-task-text{text-decoration:line-through;color:var(--text2);}
+  .tl-task input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px;cursor:pointer;flex-shrink:0;}
+  .tl-task-text{flex:1;}
+  .tl-task-del,.plan-item-del,.exam-del-btn{background:none;border:none;color:var(--text2);cursor:pointer;font-size:0.85rem;padding:2px 6px;border-radius:6px;}
+  .tl-task-del:hover,.plan-item-del:hover,.exam-del-btn:hover{color:var(--accent2);}
+  .tl-add-btn{background:none;border:1px dashed var(--border);border-radius:8px;color:var(--text2);font-size:0.78rem;padding:4px 10px;cursor:pointer;align-self:flex-start;margin-top:2px;}
+  .tl-add-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+  /* WEEK */
+  .week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;}
+  .week-day{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 8px;min-height:120px;}
+  .week-day-label{font-size:0.78rem;color:var(--accent);font-weight:700;margin-bottom:4px;text-align:center;}
+  .week-day-date{font-size:0.7rem;color:var(--text2);text-align:center;margin-bottom:8px;}
+  .week-item{font-size:0.75rem;background:var(--surface2);border-radius:6px;padding:4px 6px;margin-bottom:4px;display:flex;align-items:center;gap:4px;cursor:pointer;}
+  .week-item.done{opacity:.45;text-decoration:line-through;}
+  .week-item-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+  .week-add-btn{font-size:0.72rem;color:var(--text2);background:none;border:1px dashed var(--border);border-radius:6px;width:100%;padding:4px;cursor:pointer;margin-top:4px;}
+  .week-add-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+  /* MONTH */
+  .month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+  .month-header{font-size:0.75rem;color:var(--text2);text-align:center;padding:4px 0;font-weight:600;}
+  .month-cell{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px;min-height:80px;cursor:pointer;transition:border-color .2s;}
+  .month-cell:hover{border-color:var(--accent);}
+  .month-cell.today{border-color:var(--accent);background:rgba(108,99,255,.1);}
+  .month-cell.other-month{opacity:.35;}
+  .month-day-num{font-size:0.78rem;font-weight:700;margin-bottom:4px;}
+  .month-cell.today .month-day-num{color:var(--accent);}
+  .month-dot{font-size:0.68rem;color:var(--text2);line-height:1.4;}
+
+  /* PLAN ITEM */
+  .plan-item{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
+  .plan-item.done{opacity:.5;}
+  .plan-item.done .plan-item-text{text-decoration:line-through;color:var(--text2);}
+  .plan-item input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;cursor:pointer;flex-shrink:0;}
+  .plan-item-text{flex:1;font-size:0.9rem;}
+  .plan-add{display:flex;gap:8px;margin-bottom:16px;}
+  .plan-add input{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:10px 14px;font-size:0.9rem;outline:none;}
+  .plan-add input:focus{border-color:var(--accent);}
+  .plan-add button{background:var(--accent);border:none;color:#fff;border-radius:10px;padding:10px 18px;cursor:pointer;font-weight:700;}
+
+  /* MEAL */
+  .meal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 4px; }
+  .meal-header { font-size: 0.75rem; font-weight: 700; text-align: center; padding: 6px 0; color: var(--text2); }
+  .meal-cell { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px; min-height: 90px; cursor: pointer; transition: border-color .2s; position: relative; }
+  .meal-cell:hover { border-color: var(--accent); }
+  .meal-cell.today { border-color: var(--accent); background: rgba(108,99,255,.08); }
+  .meal-cell.empty { background: none; border-color: transparent; cursor: default; }
+  .meal-cell.empty:hover { border-color: transparent; }
+  .meal-day-num { font-size: 0.75rem; font-weight: 700; margin-bottom: 4px; }
+  .meal-cell.today .meal-day-num { color: var(--accent); }
+  .meal-item { font-size: 0.68rem; color: var(--text2); line-height: 1.5; white-space: pre-wrap; word-break: keep-all; }
+  .meal-empty-hint { font-size: 0.65rem; color: var(--border); margin-top: 4px; }
+  /* meal modal */
+  .meal-modal-body { margin-top: 14px; }
+  .meal-modal-body textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 10px 12px; font-size: 0.88rem; resize: vertical; min-height: 160px; outline: none; font-family: inherit; line-height: 1.7; }
+  .meal-modal-body textarea:focus { border-color: var(--accent); }
+  .meal-modal-body textarea::placeholder { color: var(--text2); }
+  .exam-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;}
+  .exam-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;}
+  .exam-card-subject{font-weight:700;font-size:1rem;color:var(--accent);display:block;margin-bottom:12px;}
+  .exam-card textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 12px;font-size:0.85rem;resize:vertical;min-height:110px;outline:none;font-family:inherit;line-height:1.6;}
+  .exam-card textarea:focus{border-color:var(--accent);}
+  .exam-card textarea::placeholder{color:var(--text2);}
+
+  .no-plan{color:var(--text2);font-size:0.85rem;text-align:center;padding:32px 0;}
+</style>
+</head>
+<body>
+
+
+
+<nav>  <div class="logo">🏫 제주제일고 2-10</div>
+  <button class="active" onclick="showPage('timetable',this)">📅 시간표</button>
+  <button onclick="showPage('timer',this)">⏱ 타이머</button>
+  <button onclick="showPage('plan',this)">📝 학습계획</button>
+  <button onclick="showPage('exam',this)">📋 시험범위</button>
+  <button onclick="showPage('meal',this)">🍱 급식</button>
+</nav>
+
+<main>
+  <!-- TIMETABLE -->
+  <div class="page active" id="page-timetable">
+    <h2>📅 2학년 10반 시간표 <span style="font-size:.8rem;color:var(--text2);font-weight:400;">※ 과목 클릭 시 수정</span></h2>
+    <div class="tt-wrap"><table id="tt-table"></table></div>
+  </div>
+
+  <!-- TIMER -->
+  <div class="page" id="page-timer">
+    <h2>⏱ 학습 타이머</h2>
+    <div class="timer-card">
+      <div class="timer-mode-btns">
+        <button class="active" onclick="setTimerMode('pomodoro',this)">🍅 뽀모도로</button>
+        <button onclick="setTimerMode('focus',this)">📚 집중</button>
+        <button onclick="setTimerMode('break',this)">☕ 휴식</button>
+        <button onclick="setTimerMode('custom',this)">⚙ 커스텀</button>
+      </div>
+      <div class="timer-display" id="timer-display">25:00</div>
+      <div class="timer-label" id="timer-label">집중 시간</div>
+      <div class="timer-controls">
+        <button class="btn-start" id="btn-start" onclick="toggleTimer()">▶ 시작</button>
+        <button class="btn-reset" onclick="resetTimer()">↺ 초기화</button>
+      </div>
+      <div id="custom-inputs" style="display:none">
+        <div class="timer-custom">
+          <label>분</label><input type="number" id="custom-min" value="25" min="1" max="120" onchange="applyCustom()">
+          <label>초</label><input type="number" id="custom-sec" value="0" min="0" max="59" onchange="applyCustom()">
+        </div>
+      </div>
+      <div class="pomodoro-count" id="pomodoro-info">완료한 뽀모도로: <b id="pomo-count">0</b></div>
+      <div class="pomodoro-dots" id="pomo-dots"><span></span><span></span><span></span><span></span></div>
+    </div>
+  </div>
+
+  <!-- PLAN -->
+  <div class="page" id="page-plan">
+    <h2>📝 학습 계획표</h2>
+    <div class="plan-tabs">
+      <button class="active" onclick="setPlanTab('day',this)">하루</button>
+      <button onclick="setPlanTab('week',this)">한 주</button>
+      <button onclick="setPlanTab('month',this)">한 달</button>
+    </div>
+    <div class="plan-view active" id="plan-day">
+      <div class="plan-date-nav">
+        <button onclick="shiftDay(-1)">‹</button><span id="day-label"></span><button onclick="shiftDay(1)">›</button>
+      </div>
+      <div id="day-timeline"></div>
+    </div>
+    <div class="plan-view" id="plan-week">
+      <div class="plan-date-nav">
+        <button onclick="shiftWeek(-1)">‹</button><span id="week-label"></span><button onclick="shiftWeek(1)">›</button>
+      </div>
+      <div class="week-grid" id="week-grid"></div>
+    </div>
+    <div class="plan-view" id="plan-month">
+      <div class="plan-date-nav">
+        <button onclick="shiftMonth(-1)">‹</button><span id="month-label"></span><button onclick="shiftMonth(1)">›</button>
+      </div>
+      <div class="month-grid" id="month-grid"></div>
+    </div>
+  </div>
+
+  <!-- EXAM -->
+  <div class="page" id="page-exam">
+    <h2>📋 시험 범위</h2>
+    <div class="exam-tabs">
+      <button class="active" onclick="setExamTab('mid',this)">📝 중간고사</button>
+      <button onclick="setExamTab('final',this)">📝 기말고사</button>
+    </div>
+    <div id="exam-content"></div>
+  </div>  <!-- MEAL -->
+  <div class="page" id="page-meal">
+    <h2>🍱 급식표</h2>
+    <div class="exam-tabs">
+      <button class="active" onclick="setMealType('lunch',this)">🌞 중식</button>
+      <button onclick="setMealType('dinner',this)">🌙 석식</button>
+    </div>
+    <div class="plan-date-nav">
+      <button onclick="shiftMealMonth(-1)">‹</button>
+      <span id="meal-month-label"></span>
+      <button onclick="shiftMealMonth(1)">›</button>
+    </div>
+    <div id="meal-grid"></div>
+  </div>
+
+</main>
+
+<!-- 급식 입력 모달 -->
+<div class="modal-bg" id="meal-modal-bg" onclick="if(event.target===this)closeMealModal()">
+  <div class="modal" style="width:340px">
+    <h3 id="meal-modal-title"></h3>
+    <div class="meal-modal-body">
+      <textarea id="meal-modal-input" placeholder="메뉴를 한 줄에 하나씩 입력하세요&#10;예)&#10;잡곡밥&#10;된장찌개&#10;제육볶음&#10;깍두기"></textarea>
+      <input id="meal-kcal-input" placeholder="칼로리 (예: 850.0 Kcal)" style="margin-top:8px;width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:8px 12px;font-size:0.85rem;outline:none;">
+    </div>
+    <div style="font-size:0.72rem;color:var(--accent3);margin-top:8px">● 표시는 홈페이지에서 가져온 데이터예요</div>
+    <div class="modal-btns" style="margin-top:10px">
+      <button class="btn-save" onclick="saveMealInput()">저장</button>
+      <button class="btn-cancel" onclick="deleteMealInput()" style="background:rgba(255,101,132,.15);color:var(--accent2)">삭제</button>
+      <button class="btn-cancel" onclick="closeMealModal()">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 공통 모달 -->
+<div class="modal-bg" id="modal-bg" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h3 id="modal-title">입력</h3>
+    <input id="modal-input" maxlength="40" onkeydown="if(event.key==='Enter')modalConfirm()">
+    <div class="modal-btns">
+      <button class="btn-save" onclick="modalConfirm()">저장</button>
+      <button class="btn-cancel" onclick="closeModal()">취소</button>
+    </div>
+  </div>
+</div>
+
+<!-- 주간 모달 -->
+<div class="modal-bg" id="week-modal-bg" onclick="if(event.target===this)closeWeekModal()">
+  <div class="modal">
+    <h3 id="week-modal-title">할 일 추가</h3>
+    <input id="week-modal-input" maxlength="40" onkeydown="if(event.key==='Enter')saveWeekTask()">
+    <div class="modal-btns">
+      <button class="btn-save" onclick="saveWeekTask()">저장</button>
+      <button class="btn-cancel" onclick="closeWeekModal()">취소</button>
+    </div>
+  </div>
+</div>
+
+<!-- 월간 날짜 모달 -->
+<div class="modal-bg" id="month-day-modal-bg" onclick="if(event.target===this)closeMonthDayModal()">
+  <div class="modal" style="width:340px">
+    <h3 id="month-day-title"></h3>
+    <div class="plan-add" style="margin:14px 0 10px">
+      <input id="month-day-input" placeholder="할 일 입력..." maxlength="40" onkeydown="if(event.key==='Enter')addMonthDayTask()">
+      <button onclick="addMonthDayTask()">추가</button>
+    </div>
+    <div id="month-day-list" style="max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px"></div>
+    <div style="margin-top:14px;text-align:right">
+      <button class="btn-cancel" style="padding:8px 20px;border-radius:8px;border:none;cursor:pointer;font-weight:600;" onclick="closeMonthDayModal()">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 상수 =====
+const DAYS = ['월','화','수','목','금'];
+const PERIODS = 9;
+const TODAY_IDX = (()=>{ const d=new Date().getDay(); return (d===0||d===6)?-1:d-1; })();
+const EXAM_SUBJECTS = ['문학','대수','기하','영어','물리','화학','생명'];
+
+// ===== 데이터 =====
+let ttData   = JSON.parse(localStorage.getItem('tt')||'null') || Array.from({length:PERIODS},()=>Array(5).fill(''));
+let plans    = JSON.parse(localStorage.getItem('plans')||'{}');
+let examData = JSON.parse(localStorage.getItem('exam')||'{"mid":{},"final":{}}');
+let pomoDone = 0;
+
+function saveTT()    { localStorage.setItem('tt',JSON.stringify(ttData)); }
+function savePlans() { localStorage.setItem('plans',JSON.stringify(plans)); }
+function saveExam()  { localStorage.setItem('exam',JSON.stringify(examData)); }
+function planKey(y,m,d){ return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+
+// ===== 모달 컨텍스트 =====
+let modalCtx = null;
+
+// ===== NAV =====
+function showPage(id, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='plan') renderCurrentPlan();
+  if(id==='exam') renderExam();
+}
+
+// ===== TIMETABLE =====
+function buildTT(){
+  const t=document.getElementById('tt-table');
+  let html='<thead><tr><th>교시</th>';
+  DAYS.forEach((d,i)=>html+=`<th class="${i===TODAY_IDX?'today-col':''}">${d}</th>`);
+  html+='</tr></thead><tbody>';
+  for(let p=0;p<PERIODS;p++){
+    html+=`<tr><td class="period-label">${p+1}교시</td>`;
+    for(let d=0;d<5;d++){
+      const s=ttData[p][d];
+      html+=`<td class="${d===TODAY_IDX?'today-col':''}">
+        <div class="cell-inner" onclick="openTTModal(${p},${d})">
+          ${s?`<span class="cell-subject">${s}</span>`:'<span class="cell-empty">+ 입력</span>'}
+        </div></td>`;
+    }
+    html+='</tr>';
+  }
+  html+='</tbody>';
+  t.innerHTML=html;
+}
+buildTT();
+
+function openTTModal(p,d){
+  modalCtx={type:'tt',p,d};
+  document.getElementById('modal-title').textContent=`${p+1}교시 ${DAYS[d]}요일 과목`;
+  document.getElementById('modal-input').value=ttData[p][d];
+  document.getElementById('modal-input').placeholder='과목명 입력...';
+  document.getElementById('modal-bg').classList.add('open');
+  setTimeout(()=>document.getElementById('modal-input').focus(),50);
+}
+
+// ===== 공통 모달 =====
+function modalConfirm(){
+  if(!modalCtx) return;
+  const val=document.getElementById('modal-input').value.trim();
+  if(modalCtx.type==='tt'){
+    ttData[modalCtx.p][modalCtx.d]=val;
+    saveTT(); buildTT();
+  } else if(modalCtx.type==='hour'){
+    if(!val){closeModal();return;}
+    const {key,h}=modalCtx;
+    if(!plans[key]) plans[key]={};
+    if(!plans[key][h]) plans[key][h]=[];
+    plans[key][h].push({text:val,done:false});
+    savePlans(); renderDay();
+  }
+  closeModal();
+}
+function closeModal(){
+  document.getElementById('modal-bg').classList.remove('open');
+  modalCtx=null;
+}
+
+// ===== TIMER =====
+let timerInterval=null, timerRunning=false, timerLeft=25*60, timerMode='pomodoro', pomoPhase='focus';
+
+function setTimerMode(m,btn){
+  timerMode=m; pomoPhase='focus';
+  document.querySelectorAll('.timer-mode-btns button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('custom-inputs').style.display=m==='custom'?'block':'none';
+  document.getElementById('pomodoro-info').style.display=m==='pomodoro'?'block':'none';
+  document.getElementById('pomo-dots').style.display=m==='pomodoro'?'flex':'none';
+  resetTimer();
+}
+function getTimerSec(){
+  if(timerMode==='pomodoro') return (pomoPhase==='focus'?25:5)*60;
+  if(timerMode==='focus')    return 50*60;
+  if(timerMode==='break')    return 10*60;
+  return ((parseInt(document.getElementById('custom-min').value)||0)*60)+(parseInt(document.getElementById('custom-sec').value)||0);
+}
+function getTimerLabel(){
+  if(timerMode==='pomodoro') return pomoPhase==='focus'?'🍅 집중 시간':'☕ 휴식 시간';
+  if(timerMode==='focus')    return '📚 집중 모드 (50분)';
+  if(timerMode==='break')    return '☕ 휴식 모드 (10분)';
+  return '⚙ 커스텀 타이머';
+}
+function resetTimer(){
+  clearInterval(timerInterval); timerRunning=false;
+  timerLeft=getTimerSec(); updateTimerDisplay();
+  document.getElementById('btn-start').textContent='▶ 시작';
+  document.getElementById('timer-label').textContent=getTimerLabel();
+}
+function applyCustom(){ resetTimer(); }
+function toggleTimer(){
+  if(timerRunning){
+    clearInterval(timerInterval); timerRunning=false;
+    document.getElementById('btn-start').textContent='▶ 재개';
+  } else {
+    timerRunning=true;
+    document.getElementById('btn-start').textContent='⏸ 일시정지';
+    timerInterval=setInterval(()=>{
+      timerLeft--; updateTimerDisplay();
+      if(timerLeft<=0){
+        clearInterval(timerInterval); timerRunning=false;
+        document.getElementById('btn-start').textContent='▶ 시작';
+        if(timerMode==='pomodoro'){
+          if(pomoPhase==='focus'){pomoDone++;updatePomoDots();pomoPhase='break';}
+          else{pomoPhase='focus';}
+          timerLeft=getTimerSec();
+          document.getElementById('timer-label').textContent=getTimerLabel();
+          updateTimerDisplay();
+          alert(pomoPhase==='break'?'🍅 집중 완료! 잠깐 쉬어요 ☕':'☕ 휴식 끝! 다시 집중해봐요 💪');
+        } else { alert('⏰ 타이머 종료!'); }
+      }
+    },1000);
+  }
+}
+function updateTimerDisplay(){
+  const m=String(Math.floor(timerLeft/60)).padStart(2,'0'), s=String(timerLeft%60).padStart(2,'0');
+  document.getElementById('timer-display').textContent=`${m}:${s}`;
+}
+function updatePomoDots(){
+  document.getElementById('pomo-count').textContent=pomoDone;
+  document.querySelectorAll('.pomodoro-dots span').forEach((dot,i)=>dot.classList.toggle('done',i<(pomoDone%4)));
+}
+
+// ===== PLAN =====
+let planTab='day', planDayOffset=0, planWeekOffset=0, planMonthOffset=0;
+let weekModalKey=null, monthDayModalKey=null;
+
+function setPlanTab(tab,btn){
+  planTab=tab;
+  document.querySelectorAll('.plan-tabs button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.plan-view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('plan-'+tab).classList.add('active');
+  renderCurrentPlan();
+}
+function renderCurrentPlan(){
+  if(planTab==='day') renderDay();
+  else if(planTab==='week') renderWeek();
+  else renderMonth();
+}
+
+// --- DAY ---
+function getOffsetDate(offset){ const d=new Date(); d.setDate(d.getDate()+offset); return d; }
+function shiftDay(n){ planDayOffset+=n; renderDay(); }
+
+function renderDay(){
+  const d=getOffsetDate(planDayOffset);
+  const key=planKey(d.getFullYear(),d.getMonth(),d.getDate());
+  const dayNames=['일','월','화','수','목','금','토'];
+  document.getElementById('day-label').textContent=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${dayNames[d.getDay()]})`;
+  const nowHour=new Date().getHours(), isToday=d.toDateString()===new Date().toDateString();
+  const tasks=plans[key]||{};
+  let html='<div class="timeline">';
+  for(let h=0;h<24;h++){
+    const isNow=isToday&&h===nowHour, htasks=tasks[h]||[];
+    html+=`<div class="tl-row">
+      <div class="tl-hour ${isNow?'now':''}">${String(h).padStart(2,'0')}:00</div>
+      <div class="tl-line ${isNow?'now':''}"></div>
+      <div class="tl-content">
+        ${htasks.map((t,i)=>`<div class="tl-task ${t.done?'done':''}">
+          <input type="checkbox" ${t.done?'checked':''} onchange="toggleHourTask('${key}',${h},${i})">
+          <span class="tl-task-text">${t.text}</span>
+          <button class="tl-task-del" onclick="delHourTask('${key}',${h},${i})">✕</button>
+        </div>`).join('')}
+        <button class="tl-add-btn" onclick="openHourModal('${key}',${h})">+ 추가</button>
+      </div></div>`;
+  }
+  html+='</div>';
+  document.getElementById('day-timeline').innerHTML=html;
+  if(isToday) setTimeout(()=>{ const rows=document.querySelectorAll('.tl-row'); if(rows[nowHour]) rows[nowHour].scrollIntoView({behavior:'smooth',block:'center'}); },100);
+}
+function openHourModal(key,h){
+  modalCtx={type:'hour',key,h};
+  document.getElementById('modal-title').textContent=`${String(h).padStart(2,'0')}:00 할 일 추가`;
+  document.getElementById('modal-input').value='';
+  document.getElementById('modal-input').placeholder='할 일 입력...';
+  document.getElementById('modal-bg').classList.add('open');
+  setTimeout(()=>document.getElementById('modal-input').focus(),50);
+}
+function toggleHourTask(key,h,i){ plans[key][h][i].done=!plans[key][h][i].done; savePlans(); renderDay(); }
+function delHourTask(key,h,i){ plans[key][h].splice(i,1); savePlans(); renderDay(); }
+
+// --- WEEK ---
+function shiftWeek(n){ planWeekOffset+=n; renderWeek(); }
+function getWeekDates(offset){
+  const now=new Date(), dow=now.getDay();
+  const mon=new Date(now); mon.setDate(now.getDate()-(dow===0?6:dow-1)+offset*7);
+  return Array.from({length:7},(_,i)=>{ const d=new Date(mon); d.setDate(mon.getDate()+i); return d; });
+}
+function renderWeek(){
+  const dates=getWeekDates(planWeekOffset);
+  const [first,last]=[dates[0],dates[6]];
+  document.getElementById('week-label').textContent=`${first.getMonth()+1}/${first.getDate()} ~ ${last.getMonth()+1}/${last.getDate()}`;
+  const dayNames=['월','화','수','목','금','토','일'];
+  document.getElementById('week-grid').innerHTML=dates.map((d,idx)=>{
+    const key=planKey(d.getFullYear(),d.getMonth(),d.getDate());
+    const tasks=plans[key]||{};
+    const isToday=d.toDateString()===new Date().toDateString();
+    const allTasks=Object.entries(tasks).flatMap(([h,arr])=>arr.map((t,i)=>({h:+h,i,t})));
+    return `<div class="week-day" style="${isToday?'border-color:var(--accent)':''}">
+      <div class="week-day-label" style="${idx>=5?'color:var(--accent2)':''}">${dayNames[idx]}</div>
+      <div class="week-day-date">${d.getMonth()+1}/${d.getDate()}</div>
+      ${allTasks.map(({h,i,t})=>`<div class="week-item ${t.done?'done':''}" onclick="toggleWeekTask('${key}',${h},${i})">
+        <span class="week-item-dot"></span>${String(h).padStart(2,'0')}:00 ${t.text}</div>`).join('')}
+      <button class="week-add-btn" onclick="openWeekModal('${key}','${d.getMonth()+1}/${d.getDate()}')">+ 추가</button>
+    </div>`;
+  }).join('');
+}
+function openWeekModal(key,dateStr){
+  weekModalKey=key;
+  document.getElementById('week-modal-title').textContent=`${dateStr} 할 일 추가`;
+  document.getElementById('week-modal-input').value='';
+  document.getElementById('week-modal-bg').classList.add('open');
+  setTimeout(()=>document.getElementById('week-modal-input').focus(),50);
+}
+function saveWeekTask(){
+  const txt=document.getElementById('week-modal-input').value.trim(); if(!txt) return;
+  if(!plans[weekModalKey]) plans[weekModalKey]={};
+  const h=new Date().getHours();
+  if(!plans[weekModalKey][h]) plans[weekModalKey][h]=[];
+  plans[weekModalKey][h].push({text:txt,done:false});
+  savePlans(); closeWeekModal(); renderWeek();
+}
+function closeWeekModal(){ document.getElementById('week-modal-bg').classList.remove('open'); weekModalKey=null; }
+function toggleWeekTask(key,h,i){ plans[key][h][i].done=!plans[key][h][i].done; savePlans(); renderWeek(); }
+
+// --- MONTH ---
+function shiftMonth(n){ planMonthOffset+=n; renderMonth(); }
+function renderMonth(){
+  const now=new Date(), base=new Date(now.getFullYear(),now.getMonth()+planMonthOffset,1);
+  const y=base.getFullYear(), m=base.getMonth();
+  document.getElementById('month-label').textContent=`${y}년 ${m+1}월`;
+  const firstDow=(base.getDay()+6)%7, daysInMonth=new Date(y,m+1,0).getDate();
+  const dayNames=['월','화','수','목','금','토','일'];
+  let html=dayNames.map(d=>`<div class="month-header" style="${d==='일'?'color:var(--accent2)':d==='토'?'color:#6af':''}">${d}</div>`).join('');
+  for(let i=0;i<firstDow;i++) html+='<div></div>';
+  for(let day=1;day<=daysInMonth;day++){
+    const key=planKey(y,m,day);
+    const tasks=plans[key];
+    const allTasks=tasks ? (Array.isArray(tasks) ? tasks : Object.values(tasks).flat()) : [];
+    const isToday=now.getFullYear()===y&&now.getMonth()===m&&now.getDate()===day;
+    const dow=(firstDow+day-1)%7;
+    const color=dow===6?'color:var(--accent2)':dow===5?'color:#6af':'';
+    html+=`<div class="month-cell ${isToday?'today':''}" onclick="openMonthDayModal(${y},${m},${day})">
+      <div class="month-day-num" style="${color}">${day}</div>
+      ${allTasks.slice(0,3).map(t=>`<div class="month-dot" style="text-decoration:${t.done?'line-through':'none'}">·${t.text.slice(0,8)}</div>`).join('')}
+      ${allTasks.length>3?`<div class="month-dot" style="color:var(--accent)">+${allTasks.length-3}개</div>`:''}
+    </div>`;
+  }
+  document.getElementById('month-grid').innerHTML=html;
+}
+
+// --- MONTH DAY MODAL ---
+function openMonthDayModal(y,m,d){
+  monthDayModalKey=planKey(y,m,d);
+  const dayNames=['일','월','화','수','목','금','토'];
+  document.getElementById('month-day-title').textContent=`${y}년 ${m+1}월 ${d}일 (${dayNames[new Date(y,m,d).getDay()]})`;
+  renderMonthDayList();
+  document.getElementById('month-day-modal-bg').classList.add('open');
+}
+function renderMonthDayList(){
+  const raw=plans[monthDayModalKey];
+  const tasks=Array.isArray(raw)?raw:[];
+  const list=document.getElementById('month-day-list');
+  if(!tasks.length){ list.innerHTML='<div class="no-plan">할 일이 없어요. 추가해보세요!</div>'; return; }
+  list.innerHTML=tasks.map((t,i)=>`
+    <div class="plan-item ${t.done?'done':''}">
+      <input type="checkbox" ${t.done?'checked':''} onchange="toggleMonthDayTask(${i})">
+      <span class="plan-item-text">${t.text}</span>
+      <button class="plan-item-del" onclick="delMonthDayTask(${i})">✕</button>
+    </div>`).join('');
+}
+function addMonthDayTask(){
+  const inp=document.getElementById('month-day-input');
+  const txt=inp.value.trim(); if(!txt) return;
+  if(!Array.isArray(plans[monthDayModalKey])) plans[monthDayModalKey]=[];
+  plans[monthDayModalKey].push({text:txt,done:false});
+  savePlans(); inp.value=''; renderMonthDayList(); renderMonth();
+}
+function toggleMonthDayTask(i){
+  plans[monthDayModalKey][i].done=!plans[monthDayModalKey][i].done; savePlans(); renderMonthDayList(); renderMonth();
+}
+function delMonthDayTask(i){
+  plans[monthDayModalKey].splice(i,1); savePlans(); renderMonthDayList(); renderMonth();
+}
+function closeMonthDayModal(){
+  document.getElementById('month-day-modal-bg').classList.remove('open'); monthDayModalKey=null;
+}
+
+// ===== EXAM =====
+let examTab='mid';
+
+function setExamTab(tab,btn){
+  examTab=tab;
+  document.querySelectorAll('.exam-tabs button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderExam();
+}
+function renderExam(){
+  if(!examData[examTab]) examData[examTab]={};
+  const data=examData[examTab];
+  document.getElementById('exam-content').innerHTML=
+    '<div class="exam-grid">'+
+    EXAM_SUBJECTS.map(subj=>`
+      <div class="exam-card">
+        <span class="exam-card-subject">📚 ${subj}</span>
+        <textarea placeholder="시험 범위를 입력하세요&#10;예) 1단원 ~ 3단원&#10;교과서 p.12~45"
+          oninput="saveExamRange('${subj}',this.value)">${data[subj]||''}</textarea>
+      </div>`).join('')+
+    '</div>';
+}
+function saveExamRange(subj,val){ examData[examTab][subj]=val; saveExam(); }
+
+// ===== MEAL =====
+// 크롤링 데이터 (2026년 3월 8일 ~ 14일)
+const MEAL_CRAWLED = {
+  '2026-03-09-lunch': { menu: '현미수수밥\n꽃게탕\n수제오븐돈까스\n곤약채소무침\n새송이버섯볶음\n배추김치\n토마토', kcal: '854.1 Kcal' },
+  '2026-03-09-dinner': { menu: '베이컨볶음밥\n유부배추맑은국\n치커리깨소스무침\n완자떡갈비\n배추김치\n바나나', kcal: '900.3 Kcal' },
+  '2026-03-10-lunch': { menu: '율무검정쌀밥\n무된장국\n돼지갈비찜\n삼색나물+비빔고추장\n배추김치\n오렌지', kcal: '822.7 Kcal' },
+  '2026-03-10-dinner': { menu: '기장밥\n황태채미역국\n브로콜리초고추장\n부추겉절이\n돼지고기양념구이\n배추김치\n감자과자', kcal: '899.3 Kcal' },
+  '2026-03-11-lunch': { menu: '톳밥&양념장\n눈꽃치즈스파게티(미트볼)\n수제마늘빵\n나쵸샐러드\n배추김치\n무농약제주감귤주스', kcal: '1232.1 Kcal' },
+  '2026-03-11-dinner': { menu: '보리쌀밥\n팔미어파이\n두부된장국\n도토리묵채소무침\n닭갈비\n배추김치\n양상추샐러드(키위)', kcal: '1168.4 Kcal' },
+  '2026-03-12-lunch': { menu: '보리기장밥\n몸국(전통음식)\n소야볶음\n감자채볶음\n야채겉절이\n배추김치', kcal: '932.6 Kcal' },
+  '2026-03-12-dinner': { menu: '차수수밥\n딸기맛도너츠\n대구살무국\n열무된장무침\n꽈리고추멸치볶음\n돼지고기찹스테이크\n배추김치\n오렌지', kcal: '1059.2 Kcal' },
+  '2026-03-13-lunch': { menu: '현미밥(통곡물)\n쇠고기순두부찌개\n크리미어니언순살치킨\n잡채\n도라지오이생채\n배추김치', kcal: '991.5 Kcal' },
+  '2026-03-13-dinner': { menu: '검정쌀밥\n무채된장국\n돼지고기수육\n양파겨자무침\n상추쌈배추/쌈장\n배추김치\n매실주스', kcal: '889.8 Kcal' },
+};
+
+let mealUserData = JSON.parse(localStorage.getItem('mealUser') || '{}');
+let mealCache = {};
+let mealMonthOffset = 0, mealType = 'lunch';
+let mealEditKey = null;
+
+function saveMealUser() { localStorage.setItem('mealUser', JSON.stringify(mealUserData)); }
+function mealKey(y, m, d, type) { return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}-${type}`; }
+function getMealEntry(key) { return mealUserData[key] || MEAL_CRAWLED[key] || null; }
+
+function setMealType(type, btn) {
+  mealType = type;
+  document.querySelectorAll('#page-meal .exam-tabs button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderMeal();
+}
+function shiftMealMonth(n) { mealMonthOffset += n; renderMeal(); }
+
+function renderMeal() {
+  const now = new Date();
+  const base = new Date(now.getFullYear(), now.getMonth() + mealMonthOffset, 1);
+  const y = base.getFullYear(), m = base.getMonth();
+  document.getElementById('meal-month-label').textContent = `${y}년 ${m+1}월`;
+  const firstDow = (base.getDay() + 6) % 7;
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+  const dayNames = ['월','화','수','목','금','토','일'];
+  let html = dayNames.map((d,i) => `<div class="meal-header" style="${i===5?'color:#6af':i===6?'color:var(--accent2)':''}">${d}</div>`).join('');
+  for (let i = 0; i < firstDow; i++) html += '<div class="meal-cell empty"></div>';
+  for (let day = 1; day <= daysInMonth; day++) {
+    const key = mealKey(y, m, day, mealType);
+    const entry = getMealEntry(key);
+    const isToday = now.getFullYear()===y && now.getMonth()===m && now.getDate()===day;
+    const dow = (firstDow + day - 1) % 7;
+    const dayColor = dow===5?'color:#6af':dow===6?'color:var(--accent2)':'';
+    const isCrawled = !!MEAL_CRAWLED[key] && !mealUserData[key];
+    const lines = entry ? entry.menu.split('\n').filter(Boolean) : [];
+    html += `<div class="meal-cell ${isToday?'today':''}" onclick="openMealModal('${key}',${y},${m},${day})">
+      <div class="meal-day-num" style="${dayColor}">${day}${isCrawled?'<span style="font-size:.55rem;color:var(--accent3);margin-left:2px">●</span>':''}</div>
+      ${lines.length
+        ? `${entry.kcal?`<div style="font-size:.6rem;color:var(--accent);margin-bottom:2px">${entry.kcal}</div>`:''}
+           <div class="meal-item">${lines.slice(0,5).map(l=>`· ${l}`).join('\n')}${lines.length>5?`\n<span style="color:var(--accent);font-size:.62rem">+${lines.length-5}개</span>`:''}</div>`
+        : `<div class="meal-empty-hint">+ 입력</div>`}
+    </div>`;
+  }
+  document.getElementById('meal-grid').innerHTML = '<div class="meal-grid">' + html + '</div>';
+}
+
+function openMealModal(key, y, m, d) {
+  mealEditKey = key;
+  const dayNames = ['일','월','화','수','목','금','토'];
+  const typeLabel = mealType==='lunch'?'🌞 중식':'🌙 석식';
+  document.getElementById('meal-modal-title').textContent = `${y}년 ${m+1}월 ${d}일 (${dayNames[new Date(y,m,d).getDay()]}) ${typeLabel}`;
+  const entry = getMealEntry(key);
+  document.getElementById('meal-modal-input').value = entry ? entry.menu : '';
+  document.getElementById('meal-kcal-input').value = entry ? (entry.kcal||'') : '';
+  document.getElementById('meal-modal-input').readOnly = false;
+  document.getElementById('meal-modal-bg').classList.add('open');
+  setTimeout(()=>document.getElementById('meal-modal-input').focus(),50);
+}
+
+function saveMealInput() {
+  const menu = document.getElementById('meal-modal-input').value.trim();
+  const kcal = document.getElementById('meal-kcal-input').value.trim();
+  if (menu) mealUserData[mealEditKey] = {menu, kcal};
+  else delete mealUserData[mealEditKey];
+  saveMealUser(); closeMealModal(); renderMeal();
+}
+function deleteMealInput() {
+  delete mealUserData[mealEditKey];
+  saveMealUser(); closeMealModal(); renderMeal();
+}
+function closeMealModal() {
+  document.getElementById('meal-modal-bg').classList.remove('open');
+  mealEditKey = null;
+}
+
+// ===== INIT =====
+renderDay();
+</script>
+</body>
+</html>
